@@ -155,6 +155,19 @@ for sym in CONFIG_PACKAGE_dae CONFIG_PACKAGE_daed \
   fi
 done
 
+# run #1 教训：firewall(fw3) 与 firewall4 同时 =y 时，defconfig 不报错，
+# 要等 target/linux install 组装 rootfs 时 apk 才因 uci-firewall 冲突失败，
+# 白烧近 2 小时。必须在 prepare 阶段就断言：只要 firewall4，不要 fw3。
+grep -E '^(# )?CONFIG_(PACKAGE_firewall|PACKAGE_firewall4|DEFAULT_firewall|DEFAULT_firewall4)(=| is not set)' .config || true
+if ! grep -qx 'CONFIG_PACKAGE_firewall4=y' .config; then
+  echo "::error::CONFIG_PACKAGE_firewall4=y missing after defconfig."
+  fail=1
+fi
+if grep -qx 'CONFIG_PACKAGE_firewall=y' .config; then
+  echo "::error::CONFIG_PACKAGE_firewall=y (fw3) selected alongside firewall4; both provide uci-firewall and apk rootfs assembly will fail at target/install."
+  fail=1
+fi
+
 [ "$fail" -eq 0 ] || exit 1
 
 ./scripts/diffconfig.sh > "$META_DIR/diffconfig.txt" || true
