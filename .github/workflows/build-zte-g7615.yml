@@ -234,15 +234,24 @@ jobs:
           cd openwrt
           ls -lh bin/targets/zte/zx279133/
           mkdir -p "$GITHUB_WORKSPACE/artifacts-meta"
+          # run #2 实测：multi-profile 只生成单个 target 级 manifest
+          # （zwrt-zte-zx279133.manifest，不含设备名），两设备共用同一
+          # rootfs 包清单。不要假设每设备一个 *-<device>-*.manifest。
+          manifest="$(ls bin/targets/zte/zx279133/*.manifest | head -n1)"
+          test -n "$manifest"
+          echo "manifest: $manifest"
+          if ! grep -E '^honk - ' "$manifest" || \
+             ! grep -E '^luci-app-honk - ' "$manifest"; then
+            echo "::error::honk/luci-app-honk not in $manifest; full manifest:"
+            cat "$manifest"
+            exit 1
+          fi
+          cp "$manifest" "$GITHUB_WORKSPACE/artifacts-meta/"
           # 精确匹配 -<device>- ：*zte_g7615* 会同时命中 g7615v2，不能用。
+          # G7615 镜像前缀 zx279132、G7615V2 前缀 zx279133（run #2 实测）。
           for dev in zte_g7615 zte_g7615v2; do
-            manifest="$(ls bin/targets/zte/zx279133/*-${dev}-*.manifest | head -n1)"
-            test -n "$manifest"
-            grep -E '^honk - ' "$manifest"
-            grep -E '^luci-app-honk - ' "$manifest"
             ls bin/targets/zte/zx279133/*-${dev}-*sysupgrade* >/dev/null
             ls bin/targets/zte/zx279133/*-${dev}-*initramfs* >/dev/null
-            cp "$manifest" "$GITHUB_WORKSPACE/artifacts-meta/"
             for f in bin/targets/zte/zx279133/*-${dev}-*sysupgrade*; do
               echo "$f $(stat -c%s "$f") bytes"
             done
