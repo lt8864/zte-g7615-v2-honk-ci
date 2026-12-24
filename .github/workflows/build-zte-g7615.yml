@@ -296,7 +296,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: zte-g7615-build-logs
-          path: openwrt/logs/**
+          path: |
+            openwrt/logs/**
+            artifacts-meta/*
           if-no-files-found: warn
           retention-days: 7
 
